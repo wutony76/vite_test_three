@@ -231,6 +231,7 @@ vite_test_three/
 1. 與 `editorial.html` 同版面、同互動（按住 3 秒發射、拖動軌跡、>10% 自行擴散、燒光進下一頁、雙擊還原）
 2. 共用方式：兩頁的 main.ts 都只呼叫 `bootPortraitPage({...})`；外觀透過 `shaders`、`pageFire: { burnFragment, createEffect }`、`playSplash` 注入，不給時就是 editorial 的預設外觀
 3. 新頁只需提供 uniform 名稱相同的 shader 與實作 `BeamEffect` 介面的光束 class
+4. 燒光後的下一頁是 `/happyfat/about`（vite.config.ts 代理到介紹站）：同來源 → pushState 軟跳轉，不重新載入、不閃
 
 ## 4. 指令
 
@@ -238,6 +239,7 @@ vite_test_three/
 | --- | --- |
 | `npm run dev` | 啟動 Vite dev server（http://localhost:5173/ 、/cinema.html、/product.html、/diorama.html、/house.html、/web.html、/lights.html、/market.html、/drive.html） |
 | `npm run build` | `tsc` 型別檢查 + `vite build` 輸出至 `dist/` |
+| `HAPPYFAT_DEV_ORIGIN=http://localhost:5191 npm run dev` | dev server 會把 `/happyfat/*` 代理到介紹站（react_happyfat_introduce，`base: '/happyfat/'`）；editorial／cyber 燒光後的下一頁 `/happyfat/about` 需要它同時在跑。預設 5191，換 port 時用此變數覆寫 |
 | `npm run preview` | 預覽 build 結果 |
 | `Blender --background --factory-startup --python-exit-code 1 --python tools/blender/tests/run.py` | lowpoly_kit 測試（詳見 `tools/blender/README.md`） |
 | `python3 -m unittest discover -s tools/blender/tests -p "test_plan_schema.py"` | plan 驗證測試（不需要 Blender） |

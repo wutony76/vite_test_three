@@ -17,11 +17,12 @@ bootPortraitPage({
   fireDelayMs: 180,
   readyStatus: '移動滑鼠 · 眼神跟隨 · 按住 3 秒發射雷射眼 · 放開停止 · 雙擊還原（自燃中無法操作）',
   /**
-   * 燒穿後露出下一頁（另一個專案的 about 頁，http://localhost:5191/about），
+   * 燒穿後露出下一頁：介紹站（react_happyfat_introduce）的 about 頁，
+   * 透過 vite.config.ts 的 /happyfat 代理變成同來源 → 燒光時 pushState 軟跳轉，完全不重新載入、不閃。
    * 洞裡先畫它的截圖（public/images/editorial/about-preview.webp）。
-   * 可用環境變數 VITE_EDITORIAL_NEXT_URL 換成別的網址（例如部署後的正式網址）；
-   * 換成同來源的網址時，會自動改回 pushState 軟跳轉（完全不重新載入）。
+   * 可用環境變數 VITE_EDITORIAL_NEXT_URL 換成別的網址；換成不同來源的網址時，
+   * NextPage 會自動改成「先蓋滿、再整頁跳轉」（會有一下重新載入）。
    */
-  nextPageUrl: import.meta.env.VITE_EDITORIAL_NEXT_URL || 'http://localhost:5191/about',
+  nextPageUrl: import.meta.env.VITE_EDITORIAL_NEXT_URL || `${import.meta.env.BASE_URL}happyfat/about`,
   revealImage: `${import.meta.env.BASE_URL}images/editorial/about-preview.webp`,
 })

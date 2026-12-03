@@ -23,7 +23,7 @@ export class NextPage {
   /**
    * 下一頁跟目前頁面是不是同一個來源（協定＋主機＋port 都一樣）。
    * - 同來源：讀得到 iframe 內容、可以 pushState 換網址
-   * - 不同來源（例如 localhost:5191）：瀏覽器為了安全，兩邊互相看不到內容，pushState 也不能換成別的來源
+   * - 不同來源（例如直接連 localhost:5191）：瀏覽器為了安全，兩邊互相看不到內容，pushState 也不能換成別的來源
    */
   private readonly sameOrigin: boolean
   private active = false

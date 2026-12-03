@@ -23,7 +23,10 @@ bootPortraitPage({
   // 覆寫畫面開始被掃描線掃開時才發射 → 走線從被掃開的畫面裡長出來
   fireDelayMs: SPLASH_REVEAL_MS,
   readyStatus: '移動滑鼠 · 眼神追蹤 · 按住 3 秒發動電路入侵 · 放開停止 · 雙擊還原（崩解擴散中無法操作）',
+  // 同 editorial：/happyfat 代理過來的介紹站 about 頁（同來源 → 軟跳轉不閃）
   nextPageUrl:
-    import.meta.env.VITE_CYBER_NEXT_URL || import.meta.env.VITE_EDITORIAL_NEXT_URL || 'http://localhost:5191/about',
+    import.meta.env.VITE_CYBER_NEXT_URL ||
+    import.meta.env.VITE_EDITORIAL_NEXT_URL ||
+    `${import.meta.env.BASE_URL}happyfat/about`,
   revealImage: `${import.meta.env.BASE_URL}images/editorial/about-preview.webp`,
 })

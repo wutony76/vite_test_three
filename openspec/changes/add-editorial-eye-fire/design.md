@@ -183,3 +183,10 @@ prefers-reduced-motion → 不噴火
 - `NextPage` 依「是否同來源」分兩條路：
   - 同來源：沿用 `embed-ready` 通知、插入 `<base target="_top">`、`pushState` 軟跳轉。
   - 不同來源：對方頁面不會送通知 → 以 iframe `load` ＋ 400ms 當作就緒；跨來源不能 pushState → 燒光時先拿掉 clip 讓 iframe 蓋滿，等兩幀畫上螢幕後 `location.assign(url)` 真的換頁（上一頁可回 editorial）。
+
+## 第二十版：介紹站改為同來源代理（切換不閃）
+
+- 介紹站（react_happyfat_introduce）設定 `base: '/happyfat/'`，本站 `vite.config.ts` 以 `server.proxy['/happyfat']`（`ws: true`）轉到它的 dev server（預設 `http://localhost:5191`，可用 `HAPPYFAT_DEV_ORIGIN` 覆寫）。
+- editorial／cyber 的下一頁預設改為 `${BASE_URL}happyfat/about` → 同來源 → `NextPage` 走 pushState 軟跳轉，不再整頁重新載入。
+- 介紹站 about 頁畫好後送 `embed-ready`（`useEmbedReady`），`NextPage` 不必等 10 秒保險逾時。
+- 不加前綴的原因：兩邊都是 Vite，`/@vite/client`、`/src/*`、`/node_modules/.vite/deps`、`/favicon.svg`、`/ui/` 全部撞名。

@@ -90,6 +90,7 @@
 - 觸控裝置沒有停留觸發（可考慮長按）。
 - 發射期間洞內是 about 頁的靜態截圖（`about-preview.webp`，自燃後才換成真頁面），about 頁改版時需重新截圖。
 - 下一頁 `localhost:5191/about` 是寫死的開發網址；部署時要設 `VITE_EDITORIAL_NEXT_URL`，且對方站不能設 `X-Frame-Options`／CSP `frame-ancestors` 擋嵌入。
+- 第二十版起改為同來源代理 `/happyfat/about`（vite.config.ts proxy），切換不再整頁重新載入：改前一幀全白＋一幀淺粉（`assets/next-switch-before-*.jpg`），改後無異常幀（`assets/next-switch-after.jpg`）。dev 需同時開介紹站；上線需兩站同網域。
 - 自燃那十幾秒會同時跑 editorial 與 product 兩個 WebGL；切換後 editorial 的資源即釋放。
 - 切換後 product 頁內的網址變化（例如 ?variant=）發生在 iframe 內，不會反映到分頁網址；重新整理會載入真的 product.html。
 - overlay 只能「蓋」不能真的移除 DOM：被燒掉的連結看不見但仍可點（刻意保留，避免整頁失去互動）。

@@ -178,3 +178,14 @@
 - [x] 自燃中 iframe 載入 `localhost:5191/about`，洞內露出真頁面；燒光後主框架導向 `http://localhost:5191/about`，標題「HappyFatYoYo｜龍兔介紹」；上一頁回到 editorial — `assets/editorial-next-about.png`
 - [x] console 無錯誤；tsc、`npm run build` 通過
 - 觀察：錄影逐幀分析，換頁瞬間有約 80ms 的淺粉底色（about 頁本身首次繪製前的 body 背景），接著 about 頁進場淡入重播一次；不是白屏。若要完全無縫，需 about 頁支援嵌入通知／略過進場動畫，或改為不換網址只保留 iframe。
+
+## 第二十版：同來源代理，切換不閃
+
+- 量測方式：CDP screencast 抓燒光前後每一幀，canvas 縮成 48×30 算與最終畫面／前一幀的平均差異（0～255）。
+- [x] 改前（跨來源整頁跳轉）：燒光後 802ms 一幀全白（與前一幀差 83.1）、818ms 一幀淺粉底（65.5），約 90ms 後才是 about — `assets/next-switch-before-white.jpg`、`assets/next-switch-before-pink.jpg`
+- [x] 改後 cyber：最大幀間差 1.8、無異常幀；網址 pushState 成 `/happyfat/about`，標題同步 — `assets/next-switch-after.jpg`
+- [x] 改後 editorial：最大幀間差 0.5、無異常幀；網址 `/happyfat/about`
+- [x] `embed-ready` 於 iframe 載入後 731ms 送達（load 679ms），非 10 秒逾時
+- [x] 直接開 `/happyfat/about`：無 4xx、無 console error，HMR WebSocket 走 `ws://127.0.0.1:5173/happyfat/`
+- [x] 本站 `/cyber.html`、`/favicon.svg`、`/src/...` 不受代理影響；tsc、`npm run build` 通過
+- 已知限制：需同時開介紹站 dev server；軟跳轉後在 about 頁內點 React Router 連結只換 iframe，網址列不跟著變；上線需兩站同網域（介紹站放 `/happyfat/`）。
