@@ -176,3 +176,10 @@ prefers-reduced-motion → 不噴火
 - `portrait-mask.webp`（四周加 96px）：R 人物輪廓（手描多邊形）、G σ45、B σ5、A 頭髮（頭髮範圍 × 暗度）
 - 鏡頭推近試做後依使用者要求取消；相機投影改用 `Vector3.project`，眼神錨點計入相機中心與 zoom（相機不動時結果不變）
 - 自燃火線外加一圈黑色焦邊（`rimChar`）；燒痕火邊／火線／火花改為高飽和紫
+
+## 第十九版：燒光後改跳轉到 about 頁（不同來源）
+
+- 下一頁改為 `http://localhost:5191/about`（另一個專案），可用 `VITE_EDITORIAL_NEXT_URL` 覆寫；洞內截圖改為 `about-preview.webp`（1440×900），移除 `product-preview.webp`。
+- `NextPage` 依「是否同來源」分兩條路：
+  - 同來源：沿用 `embed-ready` 通知、插入 `<base target="_top">`、`pushState` 軟跳轉。
+  - 不同來源：對方頁面不會送通知 → 以 iframe `load` ＋ 400ms 當作就緒；跨來源不能 pushState → 燒光時先拿掉 clip 讓 iframe 蓋滿，等兩幀畫上螢幕後 `location.assign(url)` 真的換頁（上一頁可回 editorial）。

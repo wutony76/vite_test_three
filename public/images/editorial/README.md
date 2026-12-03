@@ -2,6 +2,6 @@
 
 | 檔案 | 說明 |
 |------|------|
-| `product-preview.webp` | `product.html` 的 1440×900 截圖（等 3D 鞋子載入完成後擷取）。只用在「發射期間」燒穿的洞裡；開始自燃後會偷偷載入真的 product.html（iframe），之後洞裡看到的都是真頁面 |
+| `about-preview.webp` | `http://localhost:5191/about` 的 1440×900 截圖。只用在「發射期間」燒穿的洞裡；開始自燃後會偷偷載入真的 about 頁（iframe），之後洞裡看到的都是真頁面 |
 
-product.html 改版時，重新截一張同名圖即可（建議 1440×900、webp）。
+about 頁改版、或用 `VITE_EDITORIAL_NEXT_URL` 換了下一頁網址時，重新截一張圖並更新 `src/editorial/main.ts` 的 `setRevealImage` 路徑（建議 1440×900、webp）。

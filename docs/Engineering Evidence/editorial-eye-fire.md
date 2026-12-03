@@ -81,13 +81,15 @@
 - 第十六版：寫輪眼各階段：`assets/editorial-sharingan.png`；壞笑前後：`assets/editorial-smirk.png`
 - 第十七版：黑幕 `assets/editorial-skill-curtain.png`、紫色雷射 `assets/editorial-purple-laser.png`、紫色寫輪眼 `assets/editorial-purple-sharingan.png`、黑焰 `assets/editorial-black-flame.png`
 - 第十八版：人像發動效果 `assets/editorial-portrait-power.png`、紫髮 `assets/editorial-purple-hair.png`、自燃焦邊 `assets/editorial-spread-char-rim.png`
+- 第十九版：燒光後跳轉 `localhost:5191/about`（自燃中洞內真頁面／跳轉後）：`assets/editorial-next-about.png`；跨來源改用真換頁，換頁瞬間約 80ms 為 about 頁首次繪製底色
 - 火焰層不攔截滑鼠（燒痕上 `elementFromPoint` 仍為標題元素）。
 - tsc、`npm run build` 通過；headless console 無錯誤。
 
 ## 風險與後續追蹤
 
 - 觸控裝置沒有停留觸發（可考慮長按）。
-- 發射期間洞內是 product.html 的靜態截圖（自燃後才換成真頁面），product.html 改版時需重新截圖。
+- 發射期間洞內是 about 頁的靜態截圖（`about-preview.webp`，自燃後才換成真頁面），about 頁改版時需重新截圖。
+- 下一頁 `localhost:5191/about` 是寫死的開發網址；部署時要設 `VITE_EDITORIAL_NEXT_URL`，且對方站不能設 `X-Frame-Options`／CSP `frame-ancestors` 擋嵌入。
 - 自燃那十幾秒會同時跑 editorial 與 product 兩個 WebGL；切換後 editorial 的資源即釋放。
 - 切換後 product 頁內的網址變化（例如 ?variant=）發生在 iframe 內，不會反映到分頁網址；重新整理會載入真的 product.html。
 - overlay 只能「蓋」不能真的移除 DOM：被燒掉的連結看不見但仍可點（刻意保留，避免整頁失去互動）。

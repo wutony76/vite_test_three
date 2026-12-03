@@ -172,3 +172,9 @@
 - [x] console 無錯誤；`npm run build` 通過
 - 問題：氣場只有細帶 → 遮罩模糊 σ18→45、雜訊權重加大、三段色階；肩膀上方實心紫帶與放開殘留 → 取樣值上限 0.5、門檻隨強度提高
 - 問題：sharp 對單通道原始資料 blur 會輸出 3 通道 → 頭髮遮罩錯位橫紋 → `extractChannel(0)`
+
+## 第十九版：燒光後跳轉 about 頁
+
+- [x] 自燃中 iframe 載入 `localhost:5191/about`，洞內露出真頁面；燒光後主框架導向 `http://localhost:5191/about`，標題「HappyFatYoYo｜龍兔介紹」；上一頁回到 editorial — `assets/editorial-next-about.png`
+- [x] console 無錯誤；tsc、`npm run build` 通過
+- 觀察：錄影逐幀分析，換頁瞬間有約 80ms 的淺粉底色（about 頁本身首次繪製前的 body 背景），接著 about 頁進場淡入重播一次；不是白屏。若要完全無縫，需 about 頁支援嵌入通知／略過進場動畫，或改為不換網址只保留 iframe。

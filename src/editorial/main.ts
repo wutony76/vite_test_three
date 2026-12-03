@@ -22,15 +22,20 @@ const pageFire = new PageFire()
 // 開發模式掛到 window，方便在 console／自動化測試裡看 coverage、isSpreading
 if (import.meta.env.DEV) Object.assign(window, { __pageFire: pageFire, __portrait: portrait })
 /**
- * 燒穿後露出下一頁（product.html）：
- * 1. 發射期間：洞裡畫 product.html 的截圖（public/images/editorial/product-preview.webp），不多跑一個 3D 頁面
- * 2. 開始自燃：偷偷把真的 product.html 載進 iframe（clip-path 只露出燒穿的地方）；
- *    它的 3D 模型畫好後，洞裡的截圖淡出、改看真的頁面
- * 3. 燒光：iframe 直接切成全畫面、網址換成 product.html（pushState，不重新載入）→ 沒有閃爍也沒有版面落差
+ * 燒穿後露出下一頁（另一個專案的 about 頁，http://localhost:5191/about）：
+ * 1. 發射期間：洞裡畫 about 頁的截圖（public/images/editorial/about-preview.webp），不必先載入真頁面
+ * 2. 開始自燃：偷偷把真的 about 頁載進 iframe（clip-path 只露出燒穿的地方）；
+ *    頁面載入完成後，洞裡的截圖淡出、改看真的頁面
+ * 3. 燒光：iframe 先切成全畫面（畫面上已經是 about 頁），再真的換頁過去。
+ *    about 在另一個 port（不同來源），瀏覽器不允許用 pushState 把網址換成別的來源，
+ *    所以這裡改成「先蓋滿、再跳轉」：跳轉那一刻畫面本來就長得一樣，看起來不會跳。
+ *
+ * 可用環境變數 VITE_EDITORIAL_NEXT_URL 換成別的網址（例如部署後的正式網址）；
+ * 換成同來源的網址時，會自動改回 pushState 軟跳轉（完全不重新載入）。
  */
-const NEXT_PAGE = `${import.meta.env.BASE_URL}product.html`
+const NEXT_PAGE = import.meta.env.VITE_EDITORIAL_NEXT_URL || 'http://localhost:5191/about'
 const SWITCH_DELAY_MS = 600
-pageFire.setRevealImage(`${import.meta.env.BASE_URL}images/editorial/product-preview.webp`)
+pageFire.setRevealImage(`${import.meta.env.BASE_URL}images/editorial/about-preview.webp`)
 
 let nextPage: NextPage | null = null
 
