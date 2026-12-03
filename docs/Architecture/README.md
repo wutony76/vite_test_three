@@ -27,6 +27,7 @@ vite_test_three/
 ├─ market.html                夜市燈光範例，載入 /src/market/main.ts
 ├─ lights.html                燈光互動網頁（光的五種樣子），載入 /src/lights/main.ts
 ├─ drive.html                 開車逛小島（作品集互動入口），載入 /src/drive/main.ts
+├─ cyber.html                 科技感互動人像（editorial.html 的科技外觀版），載入 /src/cyber/main.ts
 ├─ vite.config.ts             多頁面 build 設定（新增頁面要加進 input）
 ├─ public/                    靜態資源（以 /xxx 絕對路徑引用）
 │  ├─ favicon.svg
@@ -69,6 +70,21 @@ vite_test_three/
 │     ├─ scripts/             背景模式產生模型、參考圖疊圖校正的腳本
 │     └─ tests/               headless Blender 測試 + Three.js 載入檢查
 ├─ src/
+│  ├─ editorial/              互動人像共用核心（editorial.html 與 cyber.html 共用）
+│  │  ├─ bootPortraitPage.ts  共用互動流程：眼神跟隨、按住發射、拖動燒、自燃、下一頁、雙擊還原（各頁只給外觀與文案）
+│  │  ├─ EditorialPortrait.ts 人像渲染（可注入 shader；待機時不重畫）
+│  │  ├─ PageFire.ts          全頁特效層（可注入燒痕 shader 與光束特效；光束可用 reached 延後開燒）
+│  │  ├─ particlePool.ts      共用粒子池（環狀覆寫、單一 Points）
+│  │  └─ _portrait-layers.scss 共用圖層樣式（特效層、下一頁 iframe、震動），兩頁 @use
+│  ├─ cyber/                  Cyber Portrait：共用 src/editorial 的人像、燒灼遮罩、自燃、下一頁邏輯，只換外觀
+│  │  ├─ main.ts              進入點：呼叫 bootPortraitPage，傳入科技版 shader、崩解層、走線特效
+│  │  ├─ shaders.ts           人像 shader：HUD 虹膜、電路紋、全像氣場、掃描線與訊號干擾
+│  │  ├─ techBurn.ts          全頁「數位崩解」顯示 shader（取代卡通燒痕）
+│  │  ├─ eyeBeam.ts           眼睛晶片／鎖定框／像素碎片（介面同 editorial/eyeFire.ts）
+│  │  ├─ circuitTrace.ts      電路入侵走線（取代雷射）：曼哈頓 PCB 路徑、支線、焊點
+│  │  ├─ techTheme.ts         配色
+│  │  ├─ splash.ts            發動演出「SYSTEM OVERRIDE」
+│  │  └─ style.scss           深色 HUD 版面
 │  ├─ main.ts                 方塊練習：方陣、Raycaster 點擊變色、波浪動畫、效能面板
 │  ├─ style.scss              方塊練習頁樣式
 │  ├─ cinema/
@@ -209,6 +225,12 @@ vite_test_three/
 5. 草：數萬根 instance，vertex shader 依「根部位置 + 時間」計算陣風與抖動、依車子距離推倒；沿用 MeshStandardMaterial 保留光照 / 陰影 / 霧
 6. 鏡頭固定俯角跟車（看向車前方），滑鼠拖曳改方位角、滾輪縮放；太陽陰影相機跟著鏡頭焦點
 7. ⚠️ cannon-es 注意：設定 position 後要 `aabbNeedsUpdate`；`updateWheelTransform` 會重設 `isInContact`
+
+### 3.9 科技感互動人像（`/cyber.html`）
+
+1. 與 `editorial.html` 同版面、同互動（按住 3 秒發射、拖動軌跡、>10% 自行擴散、燒光進下一頁、雙擊還原）
+2. 共用方式：兩頁的 main.ts 都只呼叫 `bootPortraitPage({...})`；外觀透過 `shaders`、`pageFire: { burnFragment, createEffect }`、`playSplash` 注入，不給時就是 editorial 的預設外觀
+3. 新頁只需提供 uniform 名稱相同的 shader 與實作 `BeamEffect` 介面的光束 class
 
 ## 4. 指令
 

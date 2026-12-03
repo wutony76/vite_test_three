@@ -1,0 +1,64 @@
+// 互動人像頁共用圖層（editorial.html、cyber.html 都 @use 這份）：
+// 全頁特效層、發射中禁止反白、下一頁 iframe、發射時的畫面震動。
+// 這些 class 由共用的 TS 模組（PageFire、NextPage、bootPortraitPage）加上去，兩頁必須一致。
+
+// 全頁特效層：蓋在所有內容上面但不攔截滑鼠，連結、文字選取照常可用
+.page-fire {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+// 發射中（按住拖動）禁止反白文字，不然拖過去會一路把字選起來
+.is-lasering {
+  user-select: none;
+
+  * {
+    user-select: none;
+  }
+}
+
+// 下一頁（軟跳轉用的 iframe）：疊在本頁內容之上、特效層（z 50）之下。
+// 燒的期間用 clip-path 只露出燒穿的地方、不接收滑鼠；燒光後由 NextPage.activate() 開放操作
+.next-page {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: 100vw;
+  height: 100vh;
+  border: 0;
+  pointer-events: none;
+}
+
+// 光束射出時的畫面震動（bootPortraitPage shakeScreen）：0.26 秒內幾下越來越小的位移。
+// 只動 transform，不會重新排版；body 上的 fixed 圖層（特效層、下一頁）會一起震
+.is-shaking {
+  animation: laser-shake 0.26s linear;
+}
+
+@keyframes laser-shake {
+  0% {
+    transform: translate(0, 0);
+  }
+  15% {
+    transform: translate(-7px, 4px);
+  }
+  30% {
+    transform: translate(6px, -5px);
+  }
+  45% {
+    transform: translate(-4px, -3px);
+  }
+  60% {
+    transform: translate(3px, 3px);
+  }
+  80% {
+    transform: translate(-1px, 1px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}

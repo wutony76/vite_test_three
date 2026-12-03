@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="科技感互動人像：HUD 虹膜追蹤游標，按住啟動光學武裝、數位崩解整頁。"
+    />
+    <meta name="theme-color" content="#05080f" />
+    <title>Cyber Portrait｜科技互動人像</title>
+  </head>
+  <body>
+    <div class="cyber">
+      <header class="cyber__mast">
+        <a class="cyber__back" href="/">← 練習首頁</a>
+
+        <div>
+          <p class="cyber__kicker">Cyber · Portrait · 02</p>
+          <h1 class="cyber__title" data-text="Cyber Portrait">Cyber<br />Portrait</h1>
+          <div class="cyber__rule" aria-hidden="true"></div>
+          <p class="cyber__lede">
+            同一張人像換上科技外觀：HUD 準星虹膜、電路紋、全像氣場，電路從眼睛爬向游標，入侵之處頁面一格格<strong>數位崩解</strong>。
+          </p>
+        </div>
+
+        <div>
+          <p class="cyber__meta"><span class="cyber__dot" aria-hidden="true"></span>Optic tracking · Three.js</p>
+          <p class="cyber__status" data-ref="status">載入中…</p>
+        </div>
+      </header>
+
+      <div class="cyber__stage-wrap">
+        <div class="cyber__stage" data-ref="stage" aria-label="互動人像"></div>
+        <div class="cyber__hud" aria-hidden="true">
+          <span class="cyber__corner cyber__corner--tl"></span>
+          <span class="cyber__corner cyber__corner--tr"></span>
+          <span class="cyber__corner cyber__corner--bl"></span>
+          <span class="cyber__corner cyber__corner--br"></span>
+          <span class="cyber__readout">SUBJECT_01 · LOCK READY</span>
+        </div>
+        <p class="cyber__error" data-ref="error" hidden>無法顯示 WebGL 或素材載入失敗。</p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/cyber/main.ts"></script>
+  </body>
+</html>

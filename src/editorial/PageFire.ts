@@ -6,6 +6,42 @@ import { EyeFire } from './eyeFire'
 export type PagePoint = { x: number; y: number }
 
 /**
+ * 光束特效需要提供的介面（EyeFire 就是一個實作）。
+ * 其他頁面（例如 cyber 科技版）可以換成自己的光束／粒子，燒痕、自燃、下一頁的邏輯照樣共用。
+ */
+export type BeamEffect = Pick<
+  EyeFire,
+  | 'object'
+  | 'start'
+  | 'setTarget'
+  | 'stop'
+  | 'isActive'
+  | 'hasLive'
+  | 'hasBeam'
+  | 'update'
+  | 'setPxPerWorld'
+  | 'disableEye'
+  | 'resetEyes'
+  | 'dispose'
+> & {
+  /**
+   * 可選：光束是否已經「到達」落點。有提供時，到達前不燒（例如 cyber 的電路走線要先爬過去）；
+   * 沒提供（EyeFire）= 一發射就燒。
+   */
+  readonly reached?: boolean
+}
+
+/**
+ * 可替換的外觀（不給就是原本的卡通火）：
+ * - burnFragment：全頁燒痕顯示 shader（uniform 名稱要跟 burn.ts 的 burnFragment 一致）
+ * - createEffect：光束＋粒子特效
+ */
+export type PageFireOptions = {
+  burnFragment?: string
+  createEffect?: () => BeamEffect
+}
+
+/**
  * 火焰半徑（單位 unit = 照片在螢幕上的高度）：
  * 移動時是小火圈，燒出一條軌跡；停在同一點越久火圈越大，往外燒開。
  */
@@ -48,7 +84,7 @@ export class PageFire {
   private readonly camera = new THREE.OrthographicCamera(0, 1, 0, -1, -10, 10)
   private readonly timer = new THREE.Timer()
   private readonly mask = new BurnMask()
-  private readonly fire = new EyeFire()
+  private readonly fire: BeamEffect
   private readonly burnMesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
 
   private readonly eyes = [new THREE.Vector2(), new THREE.Vector2()]
@@ -88,7 +124,8 @@ export class PageFire {
   private liveTarget = 0
   private readonly eyePage = [new THREE.Vector2(), new THREE.Vector2()]
 
-  constructor() {
+  constructor(options: PageFireOptions = {}) {
+    this.fire = options.createEffect?.() ?? new EyeFire()
     this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, premultipliedAlpha: true })
     // 卡通平塗色塊用 1 倍解析度畫就夠（Retina 上像素數少 4 倍）；硬邊另外用 fwidth 反鋸齒
     this.renderer.setPixelRatio(1)
@@ -120,7 +157,7 @@ export class PageFire {
           uViewH: { value: 1 },
         },
         vertexShader: burnVertex,
-        fragmentShader: burnFragment,
+        fragmentShader: options.burnFragment ?? burnFragment,
         transparent: true,
         depthTest: false,
         depthWrite: false,
@@ -250,7 +287,9 @@ export class PageFire {
 
     // 停留計時：落點離開停留起點太遠就重新計（火圈縮回小火）
     const firing = this.fire.isActive
-    if (firing) {
+    // 真的在燒：發射中、而且光束已經到達落點（沒有 reached 的特效一律當作已到達）
+    const burning = firing && (this.fire.reached ?? true)
+    if (burning) {
       if (this.target.distanceTo(this.holdAnchor) > HOLD_TOLERANCE) {
         this.holdAnchor.copy(this.target)
         this.holdTime = 0
@@ -263,7 +302,7 @@ export class PageFire {
     // 遮罩涵蓋整個文件（含捲動範圍），燒痕才能存在頁面座標上
     const doc = document.documentElement
     this.mask.ensureSize(this.renderer, Math.max(doc.scrollWidth, window.innerWidth), Math.max(doc.scrollHeight, window.innerHeight))
-    this.mask.update(this.renderer, dt, firing, this.lastTarget, this.target, radius)
+    this.mask.update(this.renderer, dt, burning, this.lastTarget, this.target, radius)
     this.lastTarget.copy(this.target)
     this.checkSpread(dt, firing)
     this.checkEyes(dt, firing, eyes.length === 2)

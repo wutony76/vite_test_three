@@ -1,0 +1,350 @@
+@use '../editorial/portrait-layers';
+
+// Cyber Portrait：版面跟 editorial 一樣（左側標題欄＋右側人像），換成深色 HUD 外觀。
+:root {
+  --cy-bg: #05080f;
+  --cy-panel: #0a1220;
+  --cy-ink: #d9f7ff;
+  --cy-muted: #6d8aa0;
+  --cy-line: #12324a;
+  --cy-cyan: #00e5ff;
+  --cy-magenta: #ff2bd6;
+  --cy-mono: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--cy-bg);
+  color: var(--cy-ink);
+  font-family: 'Helvetica Neue', Arial, system-ui, sans-serif;
+}
+
+body {
+  line-height: 1.5;
+}
+
+.cyber {
+  display: grid;
+  grid-template-columns: minmax(280px, 38vw) 1fr;
+  min-height: 100vh;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 58vh;
+  }
+
+  &__mast {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(1.5rem, 4vw, 3.25rem);
+    border-right: 1px solid var(--cy-line);
+    // 底色＋24px 青色細格線（兩層 linear-gradient 疊成方格）
+    background:
+      linear-gradient(rgb(0 229 255 / 5%) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, rgb(0 229 255 / 5%) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(165deg, #0b1626 0%, #05080f 100%);
+  }
+
+  &__back {
+    color: var(--cy-muted);
+    font-family: var(--cy-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    text-transform: uppercase;
+
+    &:hover {
+      color: var(--cy-cyan);
+    }
+  }
+
+  &__kicker {
+    margin: 2rem 0 0.35rem;
+    color: var(--cy-cyan);
+    font-family: var(--cy-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  &__title {
+    position: relative;
+    margin: 0;
+    font-size: clamp(2rem, 4.5vw, 3.4rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    text-transform: uppercase;
+    // 色差描邊：青色往左、洋紅往右各偏 2px，像 RGB 分離的螢幕字
+    text-shadow:
+      -2px 0 rgb(0 229 255 / 70%),
+      2px 0 rgb(255 43 214 / 55%);
+  }
+
+  &__rule {
+    width: 3.5rem;
+    height: 2px;
+    margin: 1.5rem 0;
+    background: var(--cy-cyan);
+    box-shadow: 0 0 10px var(--cy-cyan);
+  }
+
+  &__lede {
+    max-width: 30ch;
+    margin: 1.25rem 0 0;
+    color: var(--cy-muted);
+    font-size: 0.95rem;
+
+    strong {
+      color: var(--cy-cyan);
+      font-weight: 400;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 2rem;
+    color: var(--cy-ink);
+    font-family: var(--cy-mono);
+    font-size: 0.76rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  // 狀態燈：青色小點一閃一閃
+  &__dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--cy-cyan);
+    box-shadow: 0 0 8px var(--cy-cyan);
+    animation: cyber-blink 1.4s steps(2, jump-none) infinite;
+  }
+
+  &__status {
+    margin: 0.5rem 0 0;
+    color: var(--cy-muted);
+    font-family: var(--cy-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.03em;
+  }
+
+  &__stage-wrap {
+    position: relative;
+    min-height: 60vh;
+    overflow: hidden;
+    background:
+      linear-gradient(rgb(0 229 255 / 6%) 1px, transparent 1px) 0 0 / 32px 32px,
+      linear-gradient(90deg, rgb(0 229 255 / 6%) 1px, transparent 1px) 0 0 / 32px 32px,
+      radial-gradient(ellipse 80% 70% at 50% 40%, #10233a 0%, #08111f 55%, #04070d 100%);
+  }
+
+  &__stage {
+    position: absolute;
+    inset: 0;
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  }
+
+  // 人像四周的 HUD 角框與讀數（純裝飾，不攔截滑鼠）
+  &__hud {
+    position: absolute;
+    inset: 1.25rem;
+    pointer-events: none;
+  }
+
+  &__corner {
+    position: absolute;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 0 solid var(--cy-cyan);
+    opacity: 0.7;
+
+    &--tl {
+      top: 0;
+      left: 0;
+      border-width: 2px 0 0 2px;
+    }
+
+    &--tr {
+      top: 0;
+      right: 0;
+      border-width: 2px 2px 0 0;
+    }
+
+    &--bl {
+      bottom: 0;
+      left: 0;
+      border-width: 0 0 2px 2px;
+    }
+
+    &--br {
+      right: 0;
+      bottom: 0;
+      border-width: 0 2px 2px 0;
+    }
+  }
+
+  &__readout {
+    position: absolute;
+    right: 2.25rem;
+    bottom: 0.1rem;
+    color: var(--cy-cyan);
+    font-family: var(--cy-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    opacity: 0.75;
+  }
+
+  &__error {
+    position: absolute;
+    inset: auto 1rem 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--cy-magenta);
+    border-radius: 2px;
+    background: rgb(5 8 15 / 90%);
+    color: var(--cy-ink);
+    font-size: 0.85rem;
+  }
+}
+
+@keyframes cyber-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+// 系統覆寫演出（splash.ts）：深色面板＋格線，掃描線往下掃開（clip-path 從上面開始裁掉）
+.cyber-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  pointer-events: none;
+
+  &__panel {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    align-items: center;
+    justify-content: center;
+    background:
+      repeating-linear-gradient(0deg, rgb(0 0 0 / 35%) 0 1px, transparent 1px 3px),
+      linear-gradient(rgb(0 229 255 / 12%) 1px, transparent 1px) 0 0 / 32px 32px,
+      linear-gradient(90deg, rgb(0 229 255 / 12%) 1px, transparent 1px) 0 0 / 32px 32px,
+      rgb(3 8 16 / 94%);
+    animation: cyber-panel 0.7s linear both;
+  }
+
+  &__title {
+    position: relative;
+    margin: 0;
+    color: var(--cy-ink);
+    font-family: var(--cy-mono);
+    font-size: clamp(1.6rem, 5vw, 3.6rem);
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-shadow:
+      -3px 0 var(--cy-cyan),
+      3px 0 var(--cy-magenta);
+    animation: cyber-glitch 0.7s steps(1, end) both;
+  }
+
+  &__sub {
+    margin: 0;
+    color: var(--cy-cyan);
+    font-family: var(--cy-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.4em;
+  }
+
+  // 掃描線：從頂端往下移到底（跟面板 clip-path 的裁切邊同步）
+  &__scan {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: #fff;
+    box-shadow:
+      0 0 12px 3px var(--cy-cyan),
+      0 0 40px 8px rgb(0 229 255 / 50%);
+    transform: translateY(-10px);
+    animation: cyber-scan 0.7s linear both;
+  }
+}
+
+// 面板：0～30% 蓋滿；30～80% 從上方被裁掉（inset 的 top 從 0% 到 100%）；之後淡出
+@keyframes cyber-panel {
+  0%,
+  30% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1);
+  }
+  80% {
+    opacity: 0.9;
+    clip-path: inset(100% 0 0 0);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(100% 0 0 0);
+  }
+}
+
+@keyframes cyber-scan {
+  0%,
+  30% {
+    opacity: 1;
+    transform: translateY(-10px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(100vh);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(100vh);
+  }
+}
+
+// 文字閃爍：幾個時間點突然左右錯位、變透明（steps 讓它「跳」而不是平滑移動）
+@keyframes cyber-glitch {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  6% {
+    opacity: 1;
+    transform: translateX(-6px);
+  }
+  12% {
+    transform: translateX(4px);
+  }
+  18% {
+    opacity: 0.4;
+    transform: translateX(0);
+  }
+  22% {
+    opacity: 1;
+    transform: translateX(2px) skewX(-8deg);
+  }
+  30% {
+    transform: translateX(0);
+  }
+}

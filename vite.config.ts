@@ -19,6 +19,7 @@ export default defineConfig({
         denpa: 'denpa.html',
         photo: 'photo.html',
         editorial: 'editorial.html',
+        cyber: 'cyber.html',
       },
     },
   },

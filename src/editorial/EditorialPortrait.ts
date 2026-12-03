@@ -4,6 +4,13 @@ import type { EyeManifest, PortraitLookLayout, PortraitManifest } from './types'
 
 const loader = new THREE.TextureLoader()
 
+/**
+ * 人像三組 fragment shader（底圖、氣場、眼睛）。不給就用 shaders.ts 的寫輪眼／黑焰版；
+ * 其他頁面可以換成自己的外觀，uniform 名稱沿用（用不到的 uniform 留著也沒關係，GLSL 會自動忽略）。
+ */
+export type PortraitShaders = { base: string; aura: string; eye: string }
+const DEFAULT_SHADERS: PortraitShaders = { base: baseFragment, aura: auraFragment, eye: eyeFragment }
+
 /** 寫輪眼圖案半徑（原圖像素）：虹膜半徑約 21px，略小一點讓外圈保留原本虹膜的邊 */
 const SHARINGAN_RADIUS_PX = 20
 /** 勾玉轉速（弧度／秒）：平常慢轉，蓄力滿時加速，發射中再快一點 */
@@ -65,6 +72,7 @@ export class EditorialPortrait {
   readonly domElement: HTMLCanvasElement
 
   private readonly container: HTMLElement
+  private readonly shaders: PortraitShaders
   private readonly root = new THREE.Group()
   private readonly resizeObserver: ResizeObserver
   private readonly timer = new THREE.Timer()
@@ -76,6 +84,8 @@ export class EditorialPortrait {
   private leftEye: EyeLayer | null = null
   private rightEye: EyeLayer | null = null
   private paused = false
+  /** 下一幀一定要畫（尺寸改變、剛載入素材、剛從暫停恢復、剛結束動畫） */
+  private dirty = true
 
   /** 蓄力 0..1：眼睛發紅光的強度；firing = 正在噴火（紅光會閃爍） */
   private charge = 0
@@ -104,8 +114,9 @@ export class EditorialPortrait {
     }
   }
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, shaders: PortraitShaders = DEFAULT_SHADERS) {
     this.container = container
+    this.shaders = shaders
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -142,6 +153,12 @@ export class EditorialPortrait {
       if (this.leftEye) this.applyLook(this.leftEye, this.lookSmoothedLeft)
       if (this.rightEye) this.applyLook(this.rightEye, this.lookSmoothedRight)
       this.updateCharge()
+      // 待機時不重畫：視線已經停好、沒在蓄力／發射、發動效果也退光了 → 畫面跟上一幀一模一樣。
+      // 變成待機的那一幀（dirty 還是 true）再畫最後一次，確保停在最終狀態；resize、載入素材也會標 dirty。
+      // 少了這段，人像畫布（Retina 上 2 倍解析度）即使完全沒變化也每秒重畫 60 次。
+      const active = this.isAnimating()
+      if (!active && !this.dirty) return
+      this.dirty = active
       this.renderer.render(this.scene, this.camera)
     })
   }
@@ -186,7 +203,7 @@ export class EditorialPortrait {
         uBrowOutR: { value: BROW_OUT_R },
       },
       vertexShader: portraitVertex,
-      fragmentShader: baseFragment,
+      fragmentShader: this.shaders.base,
       toneMapped: true,
     })
     const base = new THREE.Mesh(new THREE.PlaneGeometry(planeW, planeH), this.baseMat)
@@ -206,7 +223,7 @@ export class EditorialPortrait {
         uOutsideCutY: { value: AURA_OUTSIDE_CUT_Y },
       },
       vertexShader: portraitVertex,
-      fragmentShader: auraFragment,
+      fragmentShader: this.shaders.aura,
       toneMapped: true,
       transparent: true,
       depthWrite: false,
@@ -267,7 +284,7 @@ export class EditorialPortrait {
     const mat = new THREE.ShaderMaterial({
       uniforms,
       vertexShader: portraitVertex,
-      fragmentShader: eyeFragment,
+      fragmentShader: this.shaders.eye,
       // 跟底圖一樣套用 renderer 的 tone mapping，虹膜明暗才會一致
       toneMapped: true,
       transparent: true,
@@ -344,6 +361,9 @@ export class EditorialPortrait {
     const powerGoal = this.firing ? 1 : this.charge
     const tau = powerGoal > this.power ? POWER_RISE_TAU : POWER_FALL_TAU
     this.power += (powerGoal - this.power) * (1 - Math.exp(-dt / tau))
+    // 指數趨近永遠不會真的等於 0：小到看不出來就直接歸零，待機判斷（isAnimating）才會成立
+    if (powerGoal === 0 && this.power < 1e-3) this.power = 0
+    if (!this.firing && this.smirk < 1e-3) this.smirk = 0
     if (this.baseMat) {
       const u = this.baseMat.uniforms
       u.uSmirk.value = this.smirk
@@ -360,6 +380,19 @@ export class EditorialPortrait {
       eye.uniforms.uTime.value = time
       eye.uniforms.uSpin.value = this.spin
     }
+  }
+
+  /** 這一幀畫面會不會跟上一幀不同：視線還在移動，或蓄力／發射／發動效果還沒退完 */
+  private isAnimating() {
+    const LOOK_EPS = 1e-4 // 視線位移差距（原圖像素²）：小於 0.01px 就當作停好了
+    return (
+      this.charge > 0 ||
+      this.firing ||
+      this.power > 0 ||
+      this.smirk > 0 ||
+      this.lookSmoothedLeft.distanceToSquared(this.lookLeft) > LOOK_EPS ||
+      this.lookSmoothedRight.distanceToSquared(this.lookRight) > LOOK_EPS
+    )
   }
 
   setLook(left: THREE.Vector2, right: THREE.Vector2) {
@@ -383,6 +416,7 @@ export class EditorialPortrait {
 
   setPaused(paused: boolean) {
     this.paused = paused
+    if (!paused) this.dirty = true
   }
 
   resize() {
@@ -390,6 +424,8 @@ export class EditorialPortrait {
     if (w < 1 || h < 1) return
 
     this.renderer.setSize(w, h, false)
+    // setSize 會清掉畫布內容：一定要重畫
+    this.dirty = true
 
     const viewAspect = w / h
     const margin = 0.08

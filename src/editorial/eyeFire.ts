@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { FIRE } from './fireTheme'
+import { ParticlePool } from './particlePool'
 
 /**
  * 粒子池大小。用環狀覆寫（最舊的先被重用），所以要大於「每秒產生數 × 最長壽命」。
@@ -183,7 +184,8 @@ void main() {
 export class EyeFire {
   /** 加進場景的根節點：火苗粒子＋兩條雷射＋眼睛光芒＋命中衝擊波 */
   readonly object = new THREE.Group()
-  readonly points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>
+  /** 粒子池（共用 ParticlePool）：位置、速度、年齡都存在裡面 */
+  private readonly particles: ParticlePool
   private readonly lasers: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[]
   /** 每條雷射「伸出去」的進度 0..1（剛出現時從 0 開始） */
   private readonly extend = [0, 0]
@@ -191,15 +193,6 @@ export class EyeFire {
   private readonly rings: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; age: number }[]
   private ringTimer = 0
   private ringCursor = 0
-
-  private readonly pos = new Float32Array(MAX * 3)
-  private readonly vel = new Float32Array(MAX * 3)
-  private readonly age = new Float32Array(MAX).fill(-1)
-  private readonly life = new Float32Array(MAX).fill(1)
-  private readonly size = new Float32Array(MAX)
-  private readonly kind = new Float32Array(MAX)
-  private readonly ageNorm = new Float32Array(MAX).fill(-1)
-  private cursor = 0
 
   private active = false
   /**
@@ -215,28 +208,9 @@ export class EyeFire {
    * 粒子座標是頁面像素，所以下面所有距離、速度、大小常數都要乘上它。
    */
   private u = 800
-  private live = 0
-  /** 小數累加器：每幀產生數不是整數，餘數留到下一幀，粒子流量才會穩定 */
-  private carry = { flame: 0, spark: 0 }
 
   constructor() {
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage))
-    geo.setAttribute('aAge', new THREE.BufferAttribute(this.ageNorm, 1).setUsage(THREE.DynamicDrawUsage))
-    geo.setAttribute('aSize', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage))
-    geo.setAttribute('aKind', new THREE.BufferAttribute(this.kind, 1).setUsage(THREE.DynamicDrawUsage))
-    // 粒子到處飛，包圍盒算不準 → 關掉視錐剔除，不然整組粒子可能被誤判在畫面外
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { uPxPerWorld: { value: 1 } },
-      vertexShader: vertex,
-      fragmentShader: fragment,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-    })
-    this.points = new THREE.Points(geo, mat)
-    this.points.frustumCulled = false
-    this.points.renderOrder = 10
+    this.particles = new ParticlePool(MAX, vertex, fragment)
 
     // 雷射、光芒、衝擊波都是 1×1 長方形（共用幾何），每幀用位置／旋轉／縮放擺到定位。
     // 每個都有自己的材質：uniform（長度、伸出進度、年齡）各自不同
@@ -267,11 +241,11 @@ export class EyeFire {
       mesh: makeMesh(ringFragment, { uAge: { value: 0 } }, 8),
       age: 1,
     }))
-    this.object.add(...this.rings.map((r) => r.mesh), ...this.lasers, this.points, ...this.flares)
+    this.object.add(...this.rings.map((r) => r.mesh), ...this.lasers, this.particles.points, ...this.flares)
   }
 
   setPxPerWorld(px: number) {
-    this.points.material.uniforms.uPxPerWorld.value = px
+    this.particles.setPxPerWorld(px)
   }
 
   start(target: THREE.Vector2) {
@@ -312,7 +286,7 @@ export class EyeFire {
 
   /** 還有活著的粒子（停火後火焰還在飄）；全部消失才能讓外層跳過繪製 */
   get hasLive() {
-    return this.live > 0
+    return this.particles.live > 0
   }
 
   /**
@@ -328,36 +302,18 @@ export class EyeFire {
     this.updateLasers(dt, time)
     this.updateRings(dt)
 
-    this.live = 0
-    for (let i = 0; i < MAX; i++) {
-      if (this.age[i] < 0) continue
-      this.live++
-      this.age[i] += dt
-      if (this.age[i] >= this.life[i]) {
-        this.age[i] = -1
-        this.ageNorm[i] = -1
-        continue
-      }
-      const j = i * 3
-      if (this.kind[i] === FLAME) {
+    const { pos, vel, kind } = this.particles
+    this.particles.step(dt, (i, j) => {
+      if (kind[i] === FLAME) {
         // 火焰往上竄＋左右亂飄（用 sin 做簡單擾流）
-        this.vel[j] += Math.sin(time * 9 + (this.pos[j + 1] / u) * 40 + i) * 0.5 * u * dt
-        this.vel[j + 1] += 0.35 * u * dt
-      } else if (this.kind[i] === SPARK) {
-        this.vel[j + 1] -= 0.7 * u * dt
+        vel[j] += Math.sin(time * 9 + (pos[j + 1] / u) * 40 + i) * 0.5 * u * dt
+        vel[j + 1] += 0.35 * u * dt
+      } else if (kind[i] === SPARK) {
+        vel[j + 1] -= 0.7 * u * dt
       } else {
-        this.vel[j + 1] += 0.15 * u * dt
+        vel[j + 1] += 0.15 * u * dt
       }
-      this.pos[j] += this.vel[j] * dt
-      this.pos[j + 1] += this.vel[j + 1] * dt
-      this.ageNorm[i] = this.age[i] / this.life[i]
-    }
-
-    const geo = this.points.geometry
-    geo.attributes.position.needsUpdate = true
-    geo.attributes.aAge.needsUpdate = true
-    geo.attributes.aSize.needsUpdate = true
-    geo.attributes.aKind.needsUpdate = true
+    })
   }
 
   /**
@@ -434,26 +390,11 @@ export class EyeFire {
   }
 
   private spawn(kind: number, x: number, y: number, vx: number, vy: number, life: number, size: number, preAge = 0) {
-    const i = this.cursor
-    this.cursor = (this.cursor + 1) % MAX
-    const j = i * 3
-    this.pos[j] = x + vx * preAge
-    this.pos[j + 1] = y + vy * preAge
-    this.pos[j + 2] = 0.01
-    this.vel[j] = vx
-    this.vel[j + 1] = vy
-    this.age[i] = preAge
-    this.ageNorm[i] = preAge / life
-    this.life[i] = life
-    this.size[i] = size
-    this.kind[i] = kind
+    this.particles.spawn(kind, x, y, vx, vy, life, size, preAge)
   }
 
-  private take(key: keyof EyeFire['carry'], rate: number, dt: number) {
-    const n = this.carry[key] + rate * dt
-    const count = Math.floor(n)
-    this.carry[key] = n - count
-    return count
+  private take(key: 'flame' | 'spark', rate: number, dt: number) {
+    return this.particles.take(key, rate, dt)
   }
 
   private emit(dt: number, burnRadius: number) {
@@ -482,8 +423,7 @@ export class EyeFire {
   }
 
   dispose() {
-    this.points.geometry.dispose()
-    this.points.material.dispose()
+    this.particles.dispose()
     // 長方形幾何是共用的，丟一次就好；材質每個都要丟
     this.lasers[0].geometry.dispose()
     for (const m of [...this.lasers, ...this.flares, ...this.rings.map((r) => r.mesh)]) m.material.dispose()
